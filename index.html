@@ -199,9 +199,9 @@ V.set=()=>{
  <div class="card"><h3>Add team</h3><form data-f="team"><input name="n" placeholder="Team name" required><select name="sp">${opt(S.sports,S.ctx.sport)}</select><button class="b w">Add team</button></form></div>`+rosterCard()+
  S.teams.map(t=>`<div class="card" style="border-top:3px solid ${t.color}"><div class="row"><b>${esc(t.name)} <span class="mu">${esc(SN(t.sport))}</span></b><span>Accent <input type="color" data-tc="${t.id}" value="${t.color}" style="width:50px;display:inline"></span></div>
  <button class="bd sm" style="margin-top:8px" data-a="delt" data-id="${t.id}">Delete team</button></div>`).join('')+
- `<div class="card" id="ics"><h3>Import schedule (SportsYou / TeamSnap One)</h3><div class="mu">Paste the calendar link, or upload/paste the .ics file. Some calendar links block direct import; if so, download the .ics and upload it.</div>
+ `<div class="card" id="ics"><h3>Import schedule (SportsYou / TeamSnap One)</h3><div class="mu">In SportsYou, open Calendar → subscribe icon and copy the calendar link (webcal:// or https://). Paste it below. If it can’t be read, upload the .ics file instead.</div>
  <form data-f="ics"><label>Team</label><select name="team">${opt(S.teams,S.ctx.team)}</select><label>Calendar link</label><input name="url" placeholder="webcal://… or https://…">
- <label>or .ics file</label><input type="file" accept=".ics" data-ics><textarea name="txt" rows="3" placeholder="…or paste .ics text"></textarea><button class="b w">Import games</button></form></div>`};
+ <label>or .ics file</label><input type="file" accept=".ics" data-ics><textarea name="txt" rows="3" placeholder="…or paste .ics text"></textarea><label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx)"><input type="checkbox" name="gm" style="width:auto"> Skip practices</label><button class="b w">Import games</button></form></div>`};
 
 /* ---------- Render ---------- */
 function render(){
@@ -246,6 +246,12 @@ const A={
 document.addEventListener('click',e=>{const n=e.target.closest('[data-t],[data-a]');if(!n)return;
  if(n.dataset.t){tab=n.dataset.t;render();scrollTo(0,0)}else{e.preventDefault();A[n.dataset.a](n)}});
 
+async function getICS(u){
+ const ok=t=>t&&t.includes('BEGIN:VCALENDAR');
+ try{const t=await(await fetch(u)).text();if(ok(t))return t}catch(_){}
+ if(!confirm('Your browser blocked reading that link directly. Try again through a free public relay? The relay can see the calendar link. Cancel to upload the .ics file instead.'))return null;
+ for(const p of['https://api.allorigins.win/raw?url=','https://corsproxy.io/?']){try{const t=await(await fetch(p+encodeURIComponent(u))).text();if(ok(t))return t}catch(_){}}
+ return null}
 const F={
  game(f){const d=Object.fromEntries(new FormData(f));const g={id:uid(),sport:d.sport,seasonId:d.season,teamId:d.team,type:d.type,opp:d.opp,loc:d.loc,date:d.date,time:d.time,ha:d.ha,st:'upcoming',us:0,them:0,c:{},ev:[],sh:[],so:[],notes:'',ss:null,res:''};
   S.games.push(g);modal='';save(g)},
@@ -253,11 +259,13 @@ const F={
  sport(f){S.sports.push({id:'x'+uid(),name:f.n.value});save()},
  team(f){const t={id:uid(),name:f.n.value,sport:f.sp.value,color:'#3b82f6',roster:[]};S.teams.push(t);save()},
  player(f){T(f.dataset.id).roster.push({id:uid(),name:f.n.value,num:f.u.value});save()},
- async ics(f){let txt=f.txt.value,u=f.url.value.trim().replace(/^webcal/i,'https');
-  if(!txt&&u){try{txt=await(await fetch(u)).text()}catch(_){return alert('That calendar link can’t be read from the browser. Download the .ics file and upload it instead.')}}
+ async ics(f){f.querySelector('button').disabled=true;setTimeout(()=>f.querySelector('button').disabled=false,4000);let txt=f.txt.value,u=f.url.value.trim().replace(/^webcal/i,'https');
+  if(!txt.includes('BEGIN:VCALENDAR')&&/^(https?|webcal):/i.test(txt.trim())){u=txt.trim().replace(/^webcal/i,'https');txt=''}
+  if(!txt&&u){txt=await getICS(u);if(!txt)return alert('Couldn’t read that link. On a computer, open the link (starting with https://calendar.sportsyou.com) in your browser, save the .ics file, then upload it here or paste its text.')}
+  if(!txt)return alert('Enter a calendar link, upload an .ics file or paste its text.');
   const ev=txt.replace(/\r?\n[ \t]/g,'').split('BEGIN:VEVENT').slice(1);if(!ev.length)return alert('No events found.');
   const t=T(f.team.value);let n=0;
-  for(const b of ev){const m=k=>((b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'))||[])[1]||'').trim().replace(/\\,/g,','),uidv=m('UID'),d=m('DTSTART').match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?)?(Z)?/);
+  for(const b of ev){if(f.gm.checked&&/practice/i.test((b.match(/^SUMMARY.*$/m)||[''])[0]))continue;const m=k=>((b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','m'))||[])[1]||'').trim().replace(/\\,/g,','),uidv=m('UID'),d=m('DTSTART').match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?)?(Z)?/);
    if(!d||(uidv&&S.games.some(g=>g.uid==uidv)))continue;let dt=`${d[1]}-${d[2]}-${d[3]}`,tm=d[4]?`${d[4]}:${d[5]}`:'';
    if(d[7]){const x=new Date(Date.UTC(+d[1],d[2]-1,+d[3],+d[4],+d[5]));dt=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');tm=String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')}
    const s=m('SUMMARY'),g={id:uid(),uid:uidv,sport:t.sport,seasonId:S.ctx.season,teamId:t.id,type:'Regular',opp:s,loc:m('LOCATION'),date:dt,time:tm,ha:/@|\bat\b/i.test(s)?'Away':'Home',st:'upcoming',us:0,them:0,c:{},ev:[],sh:[],so:[],notes:'',ss:null,res:''};
