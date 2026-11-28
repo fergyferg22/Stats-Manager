@@ -149,7 +149,7 @@ V.game=()=>{
  h+=`<div class="card"><div class="sc"><div><div class="mu">${esc(t.name)}${g.ha=='Home'?' (H)':''}</div><big>${g.us}</big><div class="bt"><button data-a="sc" data-s="us" data-d="-1">−</button><button data-a="sc" data-s="us" data-d="1">＋</button></div></div>
  <b class="mu">vs</b><div><div class="mu">${esc(g.opp)}</div><big>${g.them}</big><div class="bt"><button data-a="sc" data-s="them" data-d="-1">−</button><button data-a="sc" data-s="them" data-d="1">＋</button></div></div></div></div>`;
  h+=`<div class="card"><h3>Record a goal</h3><label>Scorer</label><select id="gp">${pl||'<option value="">Add roster in Settings</option>'}</select>
- <label>Assist</label><select id="ga"><option value="">None</option>${pl}</select>
+ <label>Assist</label><select id="ga"><option value="">None</option>${pl.replace(' selected','')}</select>
  <div class="g2"><div><label>${hk?'Place on ice':'Place on field'}</label><input id="gpl" list="pls" placeholder="Slot, left circle…"></div><div><label>Place in net</label><input id="gnt" list="nts" placeholder="Top left…"></div></div>
  <datalist id="pls"><option>Slot<option>Left circle<option>Right circle<option>Point<option>Behind net<option>Crease</datalist>
  <datalist id="nts"><option>Top left<option>Top right<option>Bottom left<option>Bottom right<option>Five-hole</datalist>
@@ -183,7 +183,7 @@ V.stats=()=>{
 const rosterCard=()=>{const id=sf.rt&&T(sf.rt)?sf.rt:(T(S.ctx.team)?S.ctx.team:S.teams[0]?.id),t=T(id);
  if(!t)return'<div class="card"><h3>Roster</h3><div class="mu">Add a team first.</div></div>';
  return`<div class="card"><h3>Roster</h3><label>Team</label><select data-s="rt">${opt(S.teams,id,x=>x.id,x=>x.name+' ('+SN(x.sport)+')')}</select>
- ${t.roster.length?t.roster.map(r=>`<div class="row"><span>#${esc(r.num)} ${esc(r.name)}${S.family.some(f=>kidM(t,f)==r.id)?' ⭐':''}</span><button class="sm" data-a="delp" data-t="${t.id}" data-id="${r.id}">✕</button></div>`).join(''):'<div class="mu" style="margin:8px 0">No players yet.</div>'}
+ ${t.roster.length?t.roster.map(r=>`<div class="row"><span>#${esc(r.num)} ${esc(r.name)}${S.family.some(f=>kidM(t,f)==r.id)?' ⭐':''}</span><button class="sm" data-a="delp" data-tid="${t.id}" data-id="${r.id}">✕</button></div>`).join(''):'<div class="mu" style="margin:8px 0">No players yet.</div>'}
  <form data-f="player" data-id="${t.id}" style="display:grid;grid-template-columns:1fr 80px auto;gap:6px;margin-top:8px"><input name="n" placeholder="Name" required><input name="u" placeholder="#" required><button class="b">Add</button></form></div>`};
 V.set=()=>{
  return`<h2>Settings</h2><div class="card"><h3>Family members</h3><div class="mu">Each member links to the roster player with the same name (or number) on every team.</div>
@@ -236,7 +236,7 @@ const A={
  delf(e){if(confirm('Remove this family member?')){S.family=S.family.filter(f=>f.id!=e.dataset.id);save()}},
  dels(e){S.seasons=S.seasons.filter(s=>s.id!=e.dataset.id);save()},delsp(e){S.sports=S.sports.filter(s=>s.id!=e.dataset.id);save()},
  delt(e){if(confirm('Delete team (its games stay in the database)?')){S.teams=S.teams.filter(t=>t.id!=e.dataset.id);save()}},
- delp(e){const t=T(e.dataset.t);t.roster=t.roster.filter(r=>r.id!=e.dataset.id);save()},
+ delp(e){const t=T(e.dataset.tid);t.roster=t.roster.filter(r=>r.id!=e.dataset.id);save()},
  exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='sports-stats-backup.json';a.click()},
  async share(){const L=S.teams.map(t=>{const r=rec(t),gs=S.games.filter(g=>g.teamId==t.id&&g.st!='upcoming');
   const ps=S.family.filter(f=>kidM(t,f)).map(f=>{const o=agg(gs,t,f.id);return`${f.name||'Player'}: ${o.g}G ${o.a}A ${o.g+o.a}P in ${o.gp} GP`});
