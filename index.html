@@ -185,7 +185,7 @@ V.game=()=>{
  const chip=(a,v,l,on)=>`<button data-a="${a}" data-v="${v}" class="${on?'on':''}">${l}</button>`;
  const shotUI=`<label>Strength</label><div class="chips">${chip('str','FS','Full strength',dr.str=='FS')}${chip('str','PP','Power play',dr.str=='PP')}</div><label>Shot type</label><div class="chips" style="flex-wrap:wrap">${SHOTS.map(x=>chip('shot',x,x,dr.shot==x)).join('')}</div>`;
  if(hk)h+=`<div class="card"><h3>Position</h3><div class="chips">${chip('pos','S','Skater',!gk)}${chip('pos','G','Goalie',gk)}</div>${gk?'':`<div class="chips">${[['C','Center'],['W','Winger'],['D','Defense']].map(([a,b])=>chip('spot',a,b,ps.s==a)).join('')}</div>`}</div>`;
- if(gk)h+=`<div class="card"><h3>Shots against</h3>${shotUI}<label>Where in the net (tap)</label>${netSVG('h')}<div class="mu" id="netl">${dr.nx==null?'Tap the net':netLoc('hockey',dr.nx,dr.ny)}</div><div class="g2" style="margin-top:8px"><button class="b" data-a="sv">Save</button><button class="bd" data-a="gagainst">Goal against</button></div><div class="row"><span>Saves ${svn} · GA ${gan}</span><b>SV% ${pct(svn,svn+gan)}</b></div></div>`;
+ if(gk)h+=`<div class="card"><h3>Shots against</h3>${shotUI}<label>Where in the net (tap)</label>${netSVG('h')}<div class="mu" id="netl">${dr.nx==null?'Tap the net':netLoc('hockey',dr.nx,dr.ny)}</div><div class="g2" style="margin-top:8px"><button data-a="unsv">− Save</button><button class="b" data-a="sv">＋ Save</button><button data-a="unga">− Goal against</button><button class="bd" data-a="gagainst">＋ Goal against</button></div><div class="row"><span>Saves ${svn} · GA ${gan}</span><b>SV% ${pct(svn,svn+gan)}</b></div></div>`;
  const plg=gk?pl.replace(' selected',''):pl;
  h+=`<div class="card"><h3>Record a goal</h3>${kd&&!gk?(hk?shotUI:'')+`<label>Where it was shot from (tap the ${hk?'ice':'field'})</label>${fieldSVG(kd)}<div class="mu" id="icel">${dr.lx==null?'Tap the '+(hk?'ice':'field'):locZone(g.sport,dr.lx,dr.ly)}</div><label>Where it went in the goal (tap)</label>${netSVG(kd)}<div class="mu" id="netl">${dr.nx==null?'Tap the goal':netLoc(g.sport,dr.nx,dr.ny)}</div>`:''}
  <label>Scorer</label><select id="gp"><option value="">Teammate (not tracked)</option>${plg}</select>
@@ -321,6 +321,8 @@ const A={
  goal(){const g=cur();g.ev.push(mkEv('goal',{p:$('#gp').value,a:$('#ga').value}));g.us++;dr=newDr(g.id);save(g)},
  myast(){const g=cur(),k=kid(T(g.teamId),g.fid);if(!k)return alert('Link your player to a roster spot first (Settings).');g.ev.push(mkEv('goal',{p:'',a:k}));g.us++;dr=newDr(g.id);save(g)},
  sv(){const g=cur();g.ev.push(mkEv('sv',{}));dr=newDr(g.id);save(g)},
+ unsv(){const g=cur(),i=g.ev.map(e=>e.t).lastIndexOf('sv');if(i<0)return;g.ev.splice(i,1);save(g)},
+ unga(){const g=cur(),i=g.ev.map(e=>e.t).lastIndexOf('ga');if(i<0)return;g.ev.splice(i,1);g.them=Math.max(0,g.them-1);save(g)},
  gagainst(){const g=cur();g.ev.push(mkEv('ga',{}));g.them++;dr=newDr(g.id);save(g)},
  str(n){dr.str=n.dataset.v;document.querySelectorAll('[data-a=str]').forEach(b=>b.classList.toggle('on',b.dataset.v==dr.str))},
  shot(n){dr.shot=dr.shot==n.dataset.v?'':n.dataset.v;document.querySelectorAll('[data-a=shot]').forEach(b=>b.classList.toggle('on',b.dataset.v==dr.shot))},
