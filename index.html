@@ -186,7 +186,8 @@ const FIELD={h:`<path d="M2 200V58Q2 2 58 2H112Q168 2 168 58V200Z" fill="#1c2f52
  s:`<rect x="2" y="6" width="200" height="156" fill="#1f4d3b" stroke="#d9efe3"/><rect x="91" y="0" width="22" height="6" fill="none" stroke="#fff"/><g fill="none" stroke="#d9efe3"><rect x="74.5" y="6" width="55" height="16.5"/><rect x="41.5" y="6" width="121" height="49.5"/><path d="M80 55.5A27.5 27.5 0 0 0 124 55.5"/></g><circle cx="102" cy="39" r="1.8" fill="#d9efe3"/>`,
  l:`<rect x="2" y="2" width="176" height="161" fill="#1f4d3b" stroke="#d9efe3"/><g fill="none" stroke="#d9efe3"><rect x="30" y="2" width="120" height="103" stroke-dasharray="4 3"/><line x1="60" y1="45" x2="120" y2="45" stroke-opacity=".5"/><circle cx="90" cy="45" r="9"/><rect x="87" y="42" width="6" height="6" stroke="#fff"/></g>`};
 const fieldSVG=(k,pts)=>{const[W,H]=MAPD[k];return`<svg ${pts?'':'id="ice" data-a="ice"'} data-w="${W}" data-h="${H}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin:auto;max-width:340px;border-radius:12px;background:#16243f">${FIELD[k]}${pts?pts.map(p=>`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="4" fill="#fbbf24" fill-opacity=".85" stroke="#000"/>`).join(''):`<circle id="icem" cx="${dr.lx==null?-9:dr.lx*W}" cy="${dr.ly==null?-9:dr.ly*H}" r="6" fill="#fbbf24" stroke="#000"/>`}</svg>`};
-const netSVG=(k,pts)=>{const[W,H]=NETD[k];return`<svg ${pts?'':'id="net" data-a="net"'} data-w="${W}" data-h="${H}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin:auto;max-width:340px;border-radius:10px;background:#0f1a30"><g stroke="#ffffff1f">${Array.from({length:Math.floor(W/12)-1},(_,i)=>`<line x1="${(i+1)*12}" y1="0" x2="${(i+1)*12}" y2="${H}"/>`).join('')}${Array.from({length:Math.floor(H/10)-1},(_,i)=>`<line x1="0" y1="${(i+1)*10}" x2="${W}" y2="${(i+1)*10}"/>`).join('')}</g><rect x="2" y="2" width="${W-4}" height="${H-2}" fill="none" stroke="#e5484d" stroke-width="4"/>${pts?pts.map(p=>`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="4" fill="#fbbf24" fill-opacity=".85" stroke="#000"/>`).join(''):`<circle id="netm" cx="${dr.nx==null?-9:dr.nx*W}" cy="${dr.ny==null?-9:dr.ny*H}" r="5" fill="#fbbf24" stroke="#000"/>`}</svg>`};
+const GOALIE=`<g pointer-events="none" opacity=".9" fill="#5b7bb5" stroke="#cfe0ff" stroke-width="1"><circle cx="60" cy="18" r="7"/><rect x="48" y="25" width="24" height="26" rx="4"/><rect x="39" y="29" width="9" height="17" rx="3" fill="#7a9bd6"/><rect x="72" y="29" width="9" height="17" rx="3" fill="#7a9bd6"/><rect x="48" y="51" width="10" height="26" rx="2" fill="#ffc400" fill-opacity=".85"/><rect x="62" y="51" width="10" height="26" rx="2" fill="#ffc400" fill-opacity=".85"/></g>`;
+const netSVG=(k,pts,gl)=>{const[W,H]=NETD[k];return`<svg ${pts?'':'id="net" data-a="net"'} data-w="${W}" data-h="${H}" viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin:auto;max-width:340px;border-radius:10px;background:#0f1a30"><g stroke="#ffffff1f">${Array.from({length:Math.floor(W/12)-1},(_,i)=>`<line x1="${(i+1)*12}" y1="0" x2="${(i+1)*12}" y2="${H}"/>`).join('')}${Array.from({length:Math.floor(H/10)-1},(_,i)=>`<line x1="0" y1="${(i+1)*10}" x2="${W}" y2="${(i+1)*10}"/>`).join('')}</g><rect x="2" y="2" width="${W-4}" height="${H-2}" fill="none" stroke="#e5484d" stroke-width="4"/>${gl?GOALIE:''}${pts?pts.map(p=>`<circle cx="${p[0]*W}" cy="${p[1]*H}" r="4" fill="#fbbf24" fill-opacity=".85" stroke="#000"/>`).join(''):`<circle id="netm" cx="${dr.nx==null?-9:dr.nx*W}" cy="${dr.ny==null?-9:dr.ny*H}" r="5" fill="#fbbf24" stroke="#000"/>`}</svg>`};
 const npDef=sp=>sp=='hockey'?3:sp=='lacrosse'?4:2;
 const plab=g=>{const n=g.np||npDef(g.sport),p=n==4?'Q':n==2?'H':'';return Array.from({length:n},(_,i)=>p+(i+1)).concat('OT')};
 const fmtClk=v=>{const d=String(v||'').replace(/\D/g,'').slice(-4);if(!d)return'';return(+(d.slice(0,-2)||0))+':'+d.slice(-2).padStart(2,'0')};
@@ -234,6 +235,7 @@ function locModal(g,eid){const kd=kindOf(g.sport),hk=g.sport=='hockey';if(!kd)re
  <div class="g2" style="margin-top:10px"><button data-a="locskip">Skip</button><button class="b" data-a="locsave" data-id="${eid}">Save location</button></div>`}
 function gearModal(g){const c=g.cl,pm=g.mode=='period'&&g.ps;
  return`<div data-gear></div><h3>Game settings</h3><label>Scoring</label><div class="chips"><button data-a="mode" data-v="game" class="${pm?'':'on'}">Game score</button><button data-a="mode" data-v="period" class="${pm?'on':''}">Per period</button></div>
+ ${kindOf(g.sport)?`<label>Our goalie</label><select data-glk="us"><option value="">Not set</option>${T(g.teamId).roster.map(p=>`<option value="${esc(p.num)}"${String(p.num)==(g.gl?.us||'')?' selected':''}>#${esc(p.num)} ${esc(p.name)}</option>`).join('')}</select><label>${esc(g.opp)} goalie #</label><input data-glk="them" inputmode="numeric" value="${esc(g.gl?.them||'')}">`:''}
  <label>Period length (min)</label><input type="number" inputmode="numeric" min="1" data-cllen value="${Math.round(c.len/60000)}"><label>Clock direction</label><div class="chips"><button data-a="cdir" data-v="down" class="${c.down?'on':''}">Count down</button><button data-a="cdir" data-v="up" class="${c.down?'':'on'}">Count up</button></div>
  <button class="b w" style="margin-top:12px" data-a="close">Done</button>`}
 function clkModal(g){return`<div data-clkm></div><h3>Edit game clock</h3><div class="clk" id="gclock2">${clTxt(g)}</div>
@@ -249,17 +251,18 @@ function myPanel(g,t){const k=kid(t,g.fid),m=fmem(t,g.fid),hk=g.sport=='hockey',
  ${kidM(t,m)?'':'<div class="mu" style="margin-top:6px">⚠ No family member is linked to a player on this team’s roster (Settings).</div>'}
  ${hk?`<div style="margin:10px 0">${pp('pos',[['S','Skater'],['G','Goalie']],gk?'G':'S')}</div>${gk?'':`<div style="margin:10px 0">${pp('spot',[['C','Center'],['W','Winger'],['D','Defense']],ps.s)}</div>`}`:''}
  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0"><div class="tile2"><b>${kg}</b>GOALS</div><div class="tile2"><b>${ka}</b>ASSISTS</div><div class="tile2"><b>${kg+ka}</b>POINTS</div><div class="tile2"><b>${gk?pct(svn,svn+gan):((g.c.sog||0)>=kg?pct(kg,g.c.sog||0):'—')}</b>${gk?'SV%':'SH%'}</div></div>
- <div class="g2" style="margin-bottom:10px"><button class="yb" data-a="mygoal">＋ My goal</button><button class="yb" data-a="myast">＋ My assist</button></div>
  ${gk?`<div class="cr"><span>Saves</span><button class="ob" data-a="unsv">−</button><b>${svn}</b><button class="yb" data-a="sv">＋</button></div><div class="cr"><span>Goals against (opponent goals)</span><b style="grid-column:span 3;text-align:right">${gan}</b></div>`
  :`${cr('sa','Shot attempts')}${cr('sog','Shots on goal')}${Object.entries(defs(g.sport)).map(([a,b])=>cr(a,b)).join('')}`}
- ${hs&&!gk?`<div class="cr" style="grid-template-columns:1fr"><b style="text-align:left;font-size:14px">SHIFT TRACKER</b><div class="clk" id="clk">${g.ss?fmt(Date.now()-g.ss):'0:00'}</div><button class="yb" data-a="shift">${g.ss?'Stop & save shift':'Start shift'}</button><div class="mu">Shifts saved: <b>${g.sh.length}</b> · ${fmt(g.sh.reduce((a,b)=>a+b,0))} total</div><div class="g2"><button class="ob" data-a="unshift">− Last shift</button><button class="yb" data-a="addshift">＋ 2:00 shift</button></div><button class="ob" data-a="custshift">Custom length…</button></div>`:''}</div>`}
-function scoreSummary(g,t){const PS=plab(g),c=g.cl||clInit(g);
- const el=e=>{const x=parseClk(e.clk);return x==null?1e9:(c.down?c.len/1000-x:x)};
- const L=g.ev.map((e,i)=>({e,i})).filter(x=>x.e.t=='goal'||x.e.t=='og').sort((a,b)=>((a.e.pd||0)-(b.e.pd||0))||(el(a.e)-el(b.e))||(a.i-b.i));
- let u=0,o=0;const rows=L.map(({e},n)=>{const us=e.t=='goal';us?u++:o++;
+ </div>`}
+function goalOrder(g){const c=g.cl||clInit(g),use=!!(c.on||c.run||c.acc>0),el=e=>{const x=parseClk(e.clk);return x==null?1e9:(c.down?c.len/1000-x:x)};
+ return g.ev.map((e,i)=>({e,i})).filter(x=>x.e.t=='goal'||x.e.t=='og').sort((a,b)=>((a.e.pd||0)-(b.e.pd||0))||(use?(el(a.e)-el(b.e)):0)||(a.i-b.i))}
+function scoreSummary(g,t){const PS=plab(g),L=goalOrder(g);let u=0,o=0;
+ const rows=L.map(({e},n)=>{const us=e.t=='goal';us?u++:o++;
   const sc=us?(e.p?numOf(t,e.p):'—'):(e.sn||'—'),as=[us?(e.a?numOf(t,e.a):''):(e.a1n||''),us?(e.a2?numOf(t,e.a2):''):(e.a2n||'')].filter(Boolean).join(', ');
   return`<tr data-a="editgoal" data-id="${e.id}" style="cursor:pointer"><td>${n+1}</td><td>${e.pd!=null?PS[e.pd]||'':'—'}</td><td>${esc(e.clk||'')}</td><td style="text-align:left">${esc(us?t.name:g.opp)}</td><td>${esc(sc)}</td><td>${esc(as)}</td><td>${gtl(e.str)}</td><td><b>${u}–${o}</b></td></tr>`}).join('');
- return`<div class="hd" style="margin:14px 0 6px"><b>SCORING SUMMARY</b><span class="lb">in order · score ${esc(t.name)}–${esc(g.opp)} · tap a goal to edit</span></div><div style="overflow-x:auto"><table class="sc2"><tr><th>#</th><th>PER.</th><th>TIME</th><th>TEAM</th><th>G</th><th>A</th><th>TYPE</th><th>SCORE</th></tr>${rows||'<tr><td colspan="8" style="color:#8a8d91">No goals yet</td></tr>'}</table></div>`}
+ const mu=g.us-g.ev.filter(e=>e.t=='goal').length,mt=g.them-g.ev.filter(e=>e.t=='og'||e.t=='ga').length;
+ const miss=(mu>0?`<div class="mu" style="margin-top:6px">⚠ ${mu} ${esc(t.name)} goal${mu>1?'s':''} on the scoreboard ${mu>1?'have':'has'} no details. <button class="ob sm" data-a="addgoal" data-side="us">Add details</button></div>`:'')+(mt>0?`<div class="mu" style="margin-top:6px">⚠ ${mt} ${esc(g.opp)} goal${mt>1?'s':''} on the scoreboard ${mt>1?'have':'has'} no details. <button class="ob sm" data-a="addgoal" data-side="them">Add details</button></div>`:'');
+ return`<div class="hd" style="margin:14px 0 6px"><b>SCORING SUMMARY</b><span class="lb">in order · score ${esc(t.name)}–${esc(g.opp)} · tap a goal to edit</span></div><div style="overflow-x:auto"><table class="sc2"><tr><th>#</th><th>PER.</th><th>TIME</th><th>TEAM</th><th>G</th><th>A</th><th>TYPE</th><th>SCORE</th></tr>${rows||'<tr><td colspan="8" style="color:#8a8d91">No goals yet — tap ＋ next to a score or ＋ Add Goal</td></tr>'}</table></div>${miss}`}
 function editGoalModal(g,e){const t=T(g.teamId),us=e.t=='goal',kd=kindOf(g.sport),hk=g.sport=='hockey',PS=plab(g);
  if(us)dr={gid:g.id,str:'FS',shot:e.shot||'',lx:e.lx??null,ly:e.ly??null,nx:e.nx??null,ny:e.ny??null};
  return`<h3>Edit goal — ${esc(us?t.name:g.opp)}</h3><form data-f="goaledit" data-id="${e.id}"><div class="g2"><div><label>Period</label><select name="pd">${PS.map((l,i)=>`<option value="${i}"${i==(e.pd??0)?' selected':''}>${l}</option>`).join('')}</select></div><div><label>Time (mm:ss)</label><input name="clk" data-clk inputmode="numeric" maxlength="5" value="${esc(e.clk||'')}"></div></div>
@@ -269,24 +272,43 @@ function editGoalModal(g,e){const t=T(g.teamId),us=e.t=='goal',kd=kindOf(g.sport
  <label>${us?'Opponent':'Our'} goalie #</label><input name="gl" inputmode="numeric" value="${esc(e.gl||'')}">
  ${us&&kd?`${hk?`<label>Shot type</label><div class="chips" style="flex-wrap:wrap">${SHOTS.map(x=>`<button type="button" data-a="shot" data-v="${x}" class="${dr.shot==x?'on':''}">${x}</button>`).join('')}</div>`:''}<label>Shot from (tap to change)</label>${fieldSVG(kd)}<div class="mu" id="icel">${e.lx==null?'Not set':locZone(g.sport,e.lx,e.ly)}</div><label>In the goal (tap to change)</label>${netSVG(kd)}<div class="mu" id="netl">${e.nx==null?'Not set':netLoc(g.sport,e.nx,e.ny)}</div><button type="button" class="sm" data-a="clrloc" style="margin-top:6px">Clear location</button>`:''}
  <div class="g2" style="margin-top:10px"><button type="button" data-a="close">Cancel</button><button class="b">Save changes</button></div><button type="button" class="bd w" style="margin-top:8px" data-a="del" data-id="${e.id}">Delete goal</button></form>`}
+function recapText(g){const t=T(g.teamId),m=fmem(t,g.fid),k=kidM(t,m),PS=plab(g),c=g.cl||clInit(g),hk=g.sport=='hockey';
+ const ico={hockey:'🏒',soccer:'⚽',indoorsoccer:'⚽',lacrosse:'🥍'}[g.sport]||'🏆',res={W:'WIN',L:'LOSS',T:'TIE'}[g.res]||'FINAL';
+ const out=[`${ico} ${res}: ${t.name} ${g.us} – ${g.them} ${g.opp}`,[g.date,g.loc,g.gn?'Game '+g.gn:'',g.div?'Div '+g.div:''].filter(Boolean).join(' · ')];
+ const goals=g.ev.filter(e=>e.t=='goal'),opp=g.ev.filter(e=>e.t=='og');
+ if(goals.length+opp.length){const per=PS.map((l,i)=>[l,goals.filter(e=>(e.pd||0)==i).length,opp.filter(e=>(e.pd||0)==i).length]).filter((x,i)=>i<PS.length-1||x[1]+x[2]>0);out.push('By period: '+per.map(x=>`${x[0]} ${x[1]}-${x[2]}`).join(' | '))}
+ const p=t.roster.find(r=>r.id==k),pos=hk&&g.pos?(g.pos.r=='G'?'Goalie':({C:'Center',W:'Winger',D:'Defense'}[g.pos.s]||'')):'',gk=hk&&g.pos?.r=='G';
+ const kg=goals.filter(e=>e.p==k).length,ka=goals.filter(e=>e.a==k||e.a2==k).length,pim=g.ev.filter(e=>e.t=='pen'&&e.p==k).reduce((a,e)=>a+(e.m||0),0);
+ const bits=[];
+ if(gk){const sv=g.ev.filter(e=>e.t=='sv').length,ga=g.ev.filter(e=>e.t=='og'||e.t=='ga').length;bits.push(`${sv} saves`,`${ga} GA`,`${pct(sv,sv+ga)} SV%`)}
+ else{bits.push(`${kg} G`,`${ka} A`,`${kg+ka} P`);if(g.c.sog)bits.push(`${g.c.sog} SOG`);if(g.c.sa)bits.push(`${g.c.sa} shot attempts`);
+  for(const[key,l]of Object.entries(defs(g.sport)))if(g.c[key])bits.push(`${g.c[key]} ${l.toLowerCase()}`)}
+ if(pim)bits.push(`${pim} PIM`);if(g.sh&&g.sh.length)bits.push(`${g.sh.length} shift${g.sh.length>1?'s':''} (${fmt(g.sh.reduce((a,b)=>a+b,0))})`);
+ out.push('',`${m?.name||'Player'}${p?' #'+p.num:''}${pos?' ('+pos+')':''}`,bits.join(' · '));
+ const L=goalOrder(g);
+ if(L.length){let u=0,o=0;out.push('','Scoring:',...L.map(({e})=>{const us=e.t=='goal';us?u++:o++;
+  const sc=us?(e.p?'#'+numOf(t,e.p):'unassisted-tracked'):('#'+(e.sn||'?')),as=[us?(e.a?numOf(t,e.a):''):(e.a1n||''),us?(e.a2?numOf(t,e.a2):''):(e.a2n||'')].filter(Boolean);
+  return`  ${PS[e.pd||0]} ${e.clk||'--:--'} ${us?t.name:g.opp} ${us&&!e.p?'goal':sc}${as.length?' (ast '+as.map(x=>'#'+x).join(', ')+')':''}${e.str&&e.str!='FS'?' '+gtl(e.str):''}  ${u}-${o}`}))}
+ return out.join('\n')}
+function netPop(g,title,act,id){return`<h3>${title}</h3><div class="mu">Tap where in the net it ${act=='svsave'?'was saved':'went in'}.</div><label>Shot type</label><div class="chips" style="flex-wrap:wrap">${SHOTS.map(x=>`<button data-a="shot" data-v="${x}" class="${dr.shot==x?'on':''}">${x}</button>`).join('')}</div>${netSVG('h',null,true)}<div class="mu" id="netl">Tap the net</div><div class="g2" style="margin-top:10px"><button data-a="${act=='svsave'?'svskip':'locskip'}">Skip</button><button class="b" data-a="${act}" data-id="${id}">Save placement</button></div>`}
+const shiftUI=g=>`<div class="mp2" style="margin-top:0"><div class="cr" style="grid-template-columns:1fr"><b style="text-align:left;font-size:14px">SHIFT TRACKER</b><div class="clk" id="clk">${g.ss?fmt(Date.now()-g.ss):'0:00'}</div><button class="yb" data-a="shift">${g.ss?'Stop & save shift':'Start shift'}</button><div class="mu">Shifts saved: <b>${g.sh.length}</b> · ${fmt(g.sh.reduce((a,b)=>a+b,0))} total</div><div class="g2"><button class="ob" data-a="unshift">− Last shift</button><button class="yb" data-a="addshift">＋ 2:00 shift</button></div><button class="ob" data-a="custshift">Custom length…</button></div></div>`;
 function scoresheet(g,t){
  if(!g.fid)g.fid=fmem(t).id;
  const c=g.cl||(g.cl=clInit(g)),np=g.np||npDef(g.sport),PS=plab(g),hk=g.sport=='hockey',kd=kindOf(g.sport);
  if(!g.ts)g.ts={us:Array(np+1).fill(0),them:Array(np+1).fill(0)};if(!g.gl)g.gl={us:'',them:''};if(!g.pos)g.pos={r:'S',s:''};g.cp=g.cp||0;
- const L=g.ha=='Away'?'them':'us',R=L=='us'?'them':'us',clkOn=c.on||c.run||c.acc>0,so=hk||g.sport=='soccer'||g.sport=='indoorsoccer',nm=x=>x=='us'?t.name:g.opp;
+ const L=g.ha=='Away'?'them':'us',R=L=='us'?'them':'us',clkOn=c.on||c.run||c.acc>0,so=hk||g.sport=='soccer'||g.sport=='indoorsoccer',nm=x=>x=='us'?t.name:g.opp,hs=hasShifts(g.sport),gk=hk&&g.pos.r=='G';
  const top=`<div class="hd"><button class="ob" data-a="gback">‹ Back</button><button class="ob" data-a="notes" style="border-color:transparent">＋ Scorekeeper Notes</button><div class="pp">${PS.map((l,i)=>`<button data-a="per" data-v="${i}" class="${g.cp==i?'on':''}">${l}</button>`).join('')}</div><span class="lb">PERIOD<br>${Math.round(c.len/60000)} MIN.</span><button class="ob" data-a="gset" aria-label="Game settings">⚙</button><button class="ob" data-a="end">${g.re?'Save changes':'End Game'}</button></div>`;
  const side=(x,lab)=>`<div style="display:flex;align-items:center;gap:10px;${x==R?'flex-direction:row-reverse;text-align:right':''}"><div style="text-align:center"><big>${g[x]}</big><div style="display:flex;gap:6px;margin-top:6px"><button class="ob sm" data-a="sc" data-s="${x}" data-d="-1">−</button><button class="ob sm" data-a="sc" data-s="${x}" data-d="1">＋</button></div></div><div><div class="lb">${lab}</div>${x=='us'?`<div class="tn">${esc(t.name)}</div>`:`<button data-a="editd" data-id="${g.id}" class="tn" style="background:none;padding:0;color:#fff;text-align:inherit">${esc(g.opp)} ✎</button>`}</div></div>`;
- const clockUI=clkOn?`<div style="text-align:center"><div class="clk" id="gclock">${clTxt(g)}</div><div class="lb">${c.run?'RUNNING':c.acc>0?'PAUSED':'STOPPED'}</div><div style="display:flex;gap:6px;justify-content:center;margin-top:6px"><button class="yb" data-a="cplay">${c.run?'⏸ Pause':c.acc>0?'▶ Resume':'▶ Start'}</button><button class="ob" data-a="cstop">⏹ Stop</button><button class="ob" data-a="cedit">✎ Edit</button></div></div>`:`<button class="yb" data-a="clon">Enable Game Clock</button>`;
+ const clockUI=clkOn?`<div style="text-align:center"><div class="clk" id="gclock">${clTxt(g)}</div><div class="lb">${c.run?'RUNNING':c.acc>0?'PAUSED':'STOPPED'}</div><div style="display:flex;gap:6px;justify-content:center;margin-top:6px"><button class="yb" data-a="cplay">${c.run?'⏸ Pause':c.acc>0?'▶ Resume':'▶ Start'}</button><button class="ob" data-a="cstop">⏹ Stop</button><button class="ob" data-a="cedit">✎ Edit</button><button class="ob" data-a="cloff" aria-label="Remove game clock">✕</button></div></div>`:`<button class="yb sm" data-a="clon" style="font-size:13px">Enable Game Clock</button>`;
  const pm=g.mode=='period'&&g.ps,pt=pm?`<div style="overflow-x:auto"><table class="sc2"><tr><th></th>${PS.map(l=>`<th>${l}</th>`).join('')}<th>T</th></tr>${[L,R].map(x=>`<tr><td style="text-align:left">${esc(nm(x))}</td>${g.ps.map(p=>`<td>${p[x]}</td>`).join('')}<td><b>${g[x]}</b></td></tr>`).join('')}</table></div>`:'';
- const grp=(x,rev)=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;${rev?'flex-direction:row-reverse':''}"><button class="yb" data-a="addgoal" data-side="${x}">＋ Add Goal</button>${kd?`<span class="gl">GOALIE ${esc(g.gl[x]||'—')}<button data-a="gochg" data-side="${x}">Change</button></span>`:''}</div>`;
  const gt=x=>`<div style="overflow-x:auto"><table class="sc2"><tr><th>PER.</th><th>TIME</th><th>G</th><th>A</th><th>A</th><th>GOALIE</th><th>TYPE</th><th></th></tr>${goalRows(g,t,x)||'<tr><td colspan="8" style="color:#8a8d91">No goals</td></tr>'}</table></div>`;
  const pn_=x=>`<div style="overflow-x:auto"><table class="sc2"><tr><th>PER.</th><th>#</th><th>MINS.</th><th>CODE</th><th>OFF</th><th>START</th><th>ON</th><th>SB</th><th></th></tr>${penRows(g,t,x)||'<tr><td colspan="9" style="color:#8a8d91">No penalties</td></tr>'}</table></div>`;
  const pens=hk?`<div class="hd" style="margin:14px 0 6px"><button class="yb" data-a="addpen" data-side="${L}">＋ Add Penalty</button><b>PENALTIES</b><button class="yb" data-a="addpen" data-side="${R}">＋ Add Penalty</button></div><div class="g2c">${pn_(L)}${pn_(R)}</div>`:'';
  const sos=so?`<div style="margin-top:14px"><button class="ob" data-a="sox">${g.sox?'Hide shootout':'Shootout'}</button></div>${g.sox?`<div class="mp2"><b>SHOOTOUT</b><label>Shooter</label><select id="sp">${t.roster.map(p=>`<option value="${p.id}"${p.id==kid(t,g.fid)?' selected':''}>#${esc(p.num)} ${esc(p.name)}</option>`).join('')}</select><div class="g2" style="margin-top:8px"><button class="yb" data-a="so" data-m="1">Scored</button><button class="ob" data-a="so" data-m="0">Missed</button></div>${g.so.map((x,i)=>`<div class="row"><span>${esc(pn(t,x.p))}</span><span class="${x.m?'W':'L'}">${x.m?'Scored':'Missed'} <button class="sm" data-a="delso" data-i="${i}">✕</button></span></div>`).join('')}</div>`:''}`:'';
  const bottom=g.re?`<div class="g2" style="margin-top:14px"><button class="ob" data-a="discard">Discard changes</button><button class="yb" data-a="end">Save changes</button></div>`:`<button class="yb w" style="margin-top:14px" data-a="end">End Game</button>`;
  return`<div class="gs">${top}${g.re?'<div class="mu" style="margin-top:8px">Editing a finished game. Change anything, then tap Save changes, or Discard changes to keep the original.</div>':''}
- <div class="sbr">${side(L,'HOME')}${clockUI}${side(R,'VISITOR')}</div>${pt}
- <div class="hd" style="margin:14px 0 6px">${grp(L,false)}<b>SCORING</b>${grp(R,true)}</div><div class="g2c">${gt(L)}${gt(R)}</div>${scoreSummary(g,t)}${pens}${sos}${myPanel(g,t)}${bottom}${shotsBar(g,L,R)}</div>`}
+ <div class="sbr" style="margin-bottom:6px">${side(L,'HOME')}${side(R,'VISITOR')}</div><div style="text-align:center;margin:0 0 10px">${clockUI}</div>${hs&&!gk?shiftUI(g):''}${pt}${myPanel(g,t)}${sos}
+ <div class="g2c" style="margin-top:18px">${gt(L)}${gt(R)}</div>${scoreSummary(g,t)}${pens}${bottom}${shotsBar(g,L,R)}</div>`}
 const shotMapCard=()=>{const tl=S.teams.filter(t=>kindOf(t.sport));if(!tl.length)return'';
  const tid=tl.find(t=>t.id==sf.dt)?sf.dt:(tl.find(t=>t.id==S.ctx.team)?.id||tl[0].id),t=T(tid),kd=kindOf(t.sport),m=fmem(t,sf.fam),k=kidM(t,m);
  const ev=S.games.filter(g=>g.teamId==tid&&(g.st=='final'||g.st=='live')&&!(g.fid&&g.fid!=m?.id)).flatMap(g=>g.ev.filter(e=>e.t=='goal'&&e.p==k&&e.lx!=null));
@@ -476,7 +498,7 @@ const A={
  addg(){modal=gameForm();render()},
  open(e){const g=G(e.dataset.id),t=T(g.teamId);modal=`<h3>${g.ha=='Away'?'@':'vs'} ${esc(g.opp)}</h3><div class="mu">${esc(g.date)} ${esc(g.time)} · ${esc(g.loc)}<br>${esc(t?.name)} · ${esc(g.type)}${g.gn?' · Game '+esc(g.gn):''}${g.div?' · Division '+esc(g.div):''} · ${esc(g.ha)}</div>${g.st=='played'?'<p class="mu">Played — no result recorded. Tap Track game to add stats and a score.</p>':''}
   ${g.st=='final'?`<p class="big ${g.res}">${g.res} ${g.us}-${g.them}</p>`:''}${g.notes?`<p>${esc(g.notes)}</p>`:''}
-  <div class="g2" style="margin-top:12px">${g.st=='final'?`<button class="b" data-a="reopen" data-id="${g.id}">Edit stats & score</button>`:`<button class="b" data-a="track" data-id="${g.id}">Track game</button>`}<button data-a="editd" data-id="${g.id}">Edit details</button></div><button class="bd w" style="margin-top:8px" data-a="delg" data-id="${g.id}">Delete game</button><button class="w" style="margin-top:8px" data-a="close">Close</button>`;render()},
+  <div class="g2" style="margin-top:12px">${g.st=='final'?`<button class="b" data-a="reopen" data-id="${g.id}">Edit stats & score</button>`:`<button class="b" data-a="track" data-id="${g.id}">Track game</button>`}<button data-a="editd" data-id="${g.id}">Edit details</button></div>${g.st=='final'?`<button class="w" style="margin-top:8px" data-a="recap" data-id="${g.id}">Share recap</button>`:''}<button class="bd w" style="margin-top:8px" data-a="delg" data-id="${g.id}">Delete game</button><button class="w" style="margin-top:8px" data-a="close">Close</button>`;render()},
  track(e){const g=G(e.dataset.id);S.ctx={sport:g.sport,season:g.seasonId,team:g.teamId};S.gid=g.id;if(g.st=='upcoming'||g.st=='played')g.st='live';modal='';tab='game';save(g)},
  editd(e){const g=G(e.dataset.id),t=T(g.teamId);modal=`<h3>Edit game details</h3><form data-f="editg" data-id="${g.id}"><label>Opponent</label><input name="opp" value="${esc(g.opp)}" required>
   <div class="g2"><div><label>Date</label><input type="date" name="date" value="${esc(g.date)}" required></div><div><label>Time</label><input type="time" name="time" value="${esc(g.time)}"></div></div>
@@ -488,7 +510,7 @@ const A={
  discard(){const g=cur();if(!confirm('Discard your changes and restore the saved game?'))return;const o=JSON.parse(g.snap);Object.keys(g).forEach(k=>delete g[k]);Object.assign(g,o);S.gid=null;save(g)},
  delg(e){if(!confirm('Delete this game?'))return;db.transaction('games','readwrite').objectStore('games').delete(e.dataset.id);S.games=S.games.filter(g=>g.id!=e.dataset.id);if(S.gid==e.dataset.id)S.gid=null;modal='';render()},
  c(e){const g=cur(),k=e.dataset.k,d=+e.dataset.d;g.c[k]=(g.c[k]||0)+d;if(k!='pm'&&g.c[k]<0)g.c[k]=0;save(g)},
- sc(e){const g=cur();bump(g,e.dataset.s,+e.dataset.d);save(g)},
+ sc(e){const g=cur(),sd=e.dataset.s;if(+e.dataset.d>0){modal=goalModal(g,sd);return render()}const ty=sd=='us'?'goal':'og',i=g.ev.map(x=>x.t).lastIndexOf(ty);if(i>=0){const ev=g.ev.splice(i,1)[0];bump(g,sd,-1,ev.pd)}else bump(g,sd,-1);save(g)},
  cplay(){const g=cur(),c=g.cl;if(c.run){c.acc+=Date.now()-c.t0;c.run=false}else{c.t0=Date.now();c.run=true}save(g)},
  cstop(){const g=cur(),c=g.cl;c.run=false;c.acc=0;c.t0=0;if(g.cp<(g.np||npDef(g.sport)))g.cp++;save(g)},
  cdir(n){const g=cur(),c=g.cl,d=clMs(g);c.down=n.dataset.v=='down';c.acc=Math.max(0,c.down?c.len-d:d);if(c.run)c.t0=Date.now();if(modal.includes('data-gear'))modal=gearModal(g);save(g)},
@@ -497,6 +519,7 @@ const A={
  mode(n){const g=cur();if(n.dataset.v=='period'){if(g.mode=='period')return;initPs(g);g.ps[0].us=g.us;g.ps[0].them=g.them;g.mode='period'}else g.mode='game';if(modal.includes('data-gear'))modal=gearModal(g);save(g)},
  editgoal(n){const g=cur(),e=g.ev.find(x=>x.id==n.dataset.id);if(!e)return;modal=editGoalModal(g,e);render()},
  clrloc(){dr.lx=dr.ly=dr.nx=dr.ny=null;for(const id of['icem','netm']){const m=$('#'+id);if(m){m.setAttribute('cx',-9);m.setAttribute('cy',-9)}}if($('#icel'))$('#icel').textContent='Not set';if($('#netl'))$('#netl').textContent='Not set'},
+ async recap(n){const g=G(n.dataset.id);if(!g)return;const t=recapText(g);try{navigator.share?await navigator.share({title:'Game recap',text:t}):(await navigator.clipboard.writeText(t),alert('Recap copied'))}catch(_){}},
  gback(){modal='';tab='sched';render();scrollTo(0,0)},
  addgoal(n){modal=goalModal(cur(),n.dataset.side);render()},
  mygoal(){const g=cur();modal=goalModal(g,'us',{scorer:kid(T(g.teamId),g.fid)||''});render()},
@@ -510,7 +533,11 @@ const A={
  locskip(){const g=cur();dr=newDr(g.id);modal='';render()},
  ts(n){const g=cur(),a=g.ts[n.dataset.s],cp=g.cp||0;a[cp]=Math.max(0,(a[cp]||0)+ +n.dataset.d);save(g)},
  sox(){const g=cur();g.sox=!g.sox;save(g)},
- sv(){const g=cur();g.ev.push({id:uid(),t:'sv',pd:g.cp||0,clk:clkAuto(g)});save(g)},
+ sv(){const g=cur();dr=newDr(g.id);modal=netPop(g,'Save placement','svsave','');render()},
+ svsave(){const g=cur();g.ev.push({id:uid(),t:'sv',pd:g.cp||0,clk:clkAuto(g),nx:dr.nx,ny:dr.ny,shot:dr.shot,nt:dr.nx==null?'':netLoc(g.sport,dr.nx,dr.ny)});dr=newDr(g.id);modal='';save(g)},
+ svskip(){const g=cur();g.ev.push({id:uid(),t:'sv',pd:g.cp||0,clk:clkAuto(g),nx:null,ny:null,shot:'',nt:''});dr=newDr(g.id);modal='';save(g)},
+ ogsave(n){const g=cur(),ev=g.ev.find(x=>x.id==n.dataset.id);if(ev)Object.assign(ev,{nx:dr.nx,ny:dr.ny,shot:dr.shot,nt:dr.nx==null?'':netLoc(g.sport,dr.nx,dr.ny)});dr=newDr(g.id);modal='';save(g)},
+ cloff(){const g=cur(),c=g.cl;c.on=false;c.run=false;c.acc=0;c.t0=0;save(g)},
  unsv(){const g=cur(),i=g.ev.map(e=>e.t).lastIndexOf('sv');if(i<0)return;g.ev.splice(i,1);save(g)},
  addteam(){const t={id:uid(),name:'New team',sport:S.ctx.sport||'hockey',level:'',color:'#3b82f6',roster:[]};S.teams.push(t);if(!T(S.ctx.team)){S.ctx.team=t.id;S.ctx.sport=t.sport}sTeam=t.id;save();scrollTo(0,0)},
  oteam(n){sTeam=n.dataset.id;render();scrollTo(0,0)},sback(){sTeam=null;render();scrollTo(0,0)},
@@ -525,7 +552,7 @@ const A={
  so(e){const g=cur(),p=$('#sp').value;if(p){g.so.push({p,m:e.dataset.m=='1'});save(g)}},delso(e){const g=cur();g.so.splice(+e.dataset.i,1);save(g)},
  end(){const g=cur();if(!confirm('End and save this game?'))return;if(g.ss){g.sh.push(Date.now()-g.ss);g.ss=null}
   g.st='final';g.res=g.us>g.them?'W':g.us<g.them?'L':'T';g.re=false;delete g.snap;if(g.cl){g.cl.run=false;g.cl.acc=0}S.gid=null;
-  modal=`<h3>Game saved</h3><p class="big ${g.res}">${{W:'Win',L:'Loss',T:'Tie'}[g.res]} ${g.us}-${g.them}</p><button class="b w" data-a="close">Done</button>`;save(g)},
+  modal=`<h3>Game saved</h3><p class="big ${g.res}">${{W:'Win',L:'Loss',T:'Tie'}[g.res]} ${g.us}-${g.them}</p><button class="b w" data-a="recap" data-id="${g.id}">Share recap</button><button class="w" style="margin-top:8px" data-a="close">Done</button>`;save(g)},
  spush(){syncPush()},spull(){syncPull()},
  tmpl(){const t=T($('form[data-f=hist]').elements.team.value);if(!t)return alert('Add a team first.');
   const hd=['Player','#','GP','G','A','SOG','Shot Attempts'];if(t.sport=='hockey')hd.push('Penalties','PIM','Power Play Goals','Saves','Goals Against','Goalie Games','Shutouts');
@@ -569,7 +596,7 @@ const F={
   if(!g.gl)g.gl={us:'',them:''};if(E.gl.value.trim())g.gl[other]=E.gl.value.trim();
   const base={id:uid(),pd,clk,str:E.str.value,gl:E.gl.value.trim()};
   if(us){const e={...base,t:'goal',p:E.p.value,a:E.a1.value,a2:E.a2.value,lx:null,ly:null,nx:null,ny:null,shot:'',pl:'',nt:''};g.ev.push(e);bump(g,'us',1,pd);dr=newDr(g.id);modal=locModal(g,e.id)}
-  else{g.ev.push({...base,t:'og',sn:E.sn.value.trim(),a1n:E.a1n.value.trim(),a2n:E.a2n.value.trim()});bump(g,'them',1,pd);modal=''}
+  else{const e={...base,t:'og',sn:E.sn.value.trim(),a1n:E.a1n.value.trim(),a2n:E.a2n.value.trim()};g.ev.push(e);bump(g,'them',1,pd);dr=newDr(g.id);modal=(g.sport=='hockey'&&g.pos?.r=='G')?netPop(g,'Goal against placement','ogsave',e.id):''}
   save(g)},
  penf(f){const E=f.elements,g=cur(),side=f.dataset.side,pd=+E.pd.value,t0=fmtClk(E.clk.value),cls=PCLS.find(x=>x[0]==E.cls.value),m=cls[2],down=(g.cl||clInit(g)).down;
   let on=fmtClk(E.on.value);if(!on&&t0!==''){const x=parseClk(t0);on=secClk(down?Math.max(0,x-m*60):x+m*60)}
@@ -620,6 +647,7 @@ document.addEventListener('change',async e=>{const n=e.target,d=n.dataset;
  else if(d.s){sf[d.s]=n.value;render()}
  else if(d.pf){T(d.pt).roster.find(x=>x.id==d.pf).fid=n.value;save()}
  else if(d.fm){S.family.find(f=>f.id==d.fm)[d.fk]=n.value;saveKV();setTimeout(()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render()},50)}
+ else if(d.glk){const g=cur();if(!g.gl)g.gl={us:'',them:''};g.gl[d.glk]=n.value.trim();saveG(g)}
  else if('cllen' in d){const g=cur(),c=g.cl,d0=clMs(g);c.len=Math.max(1,parseInt(n.value)||15)*60000;if(c.down){c.acc=Math.max(0,c.len-d0);if(c.run)c.t0=Date.now()}if(modal.includes('data-gear'))modal=gearModal(g);save(g)}
  else if('gf' in d){const g=cur();g.fid=n.value;save(g)}
  else if(d.tsp){const t=T(d.tsp);t.sport=n.value;if(n.value!='hockey')t.level='';if(S.ctx.team==t.id)S.ctx.sport=t.sport;save()}
