@@ -200,7 +200,7 @@ const clTxt=g=>{const ms=clMs(g),s=g.cl.down?Math.ceil(ms/1000):Math.floor(ms/10
 const clkAuto=g=>g.cl&&(g.cl.run||g.cl.acc>0)?clTxt(g):'';
 const evClk=(g,id)=>fmtClk($(id)?.value)||clkAuto(g);
 const mkEv=(t,x)=>{const sp=cur().sport;return{id:uid(),t,pd:cur().cp||0,str:dr.str,shot:dr.shot,lx:dr.lx,ly:dr.ly,nx:dr.nx,ny:dr.ny,pl:dr.lx==null?'':locZone(sp,dr.lx,dr.ly),nt:dr.nx==null?'':netLoc(sp,dr.nx,dr.ny),...x}};
-const GT=[['FS','EV'],['PP','PP'],['SH','SH'],['PS','PS'],['EN','EN']],gtl=x=>(GT.find(y=>y[0]==x)||GT[0])[1];
+const GT=[['FS','EV','Even strength'],['PP','PP','Power play'],['SH','SH','Short-handed'],['PS','PS','Penalty shot'],['EN','EN','Empty net']],gtl=x=>(GT.find(y=>y[0]==x)||GT[0])[1];
 const PCODES=[['BDG','Boarding'],['CHG','Charging'],['CFB','Checking from behind'],['CRS','Cross-checking'],['DLY','Delay of game'],['ELB','Elbowing'],['FGT','Fighting'],['HLD','Holding'],['HLS','Holding the stick'],['HST','High-sticking'],['HK','Hooking'],['INT','Interference'],['KNE','Kneeing'],['RGH','Roughing'],['SLH','Slashing'],['SPR','Spearing'],['TMP','Too many players'],['TR','Tripping'],['UNS','Unsportsmanlike conduct'],['OTH','Other']];
 const PCLS=[['MIN','Minor — 2 min',2,'minor'],['DBL','Double minor — 4 min',4,'double'],['MAJ','Major — 5 min',5,'major'],['MIS','Misconduct — 10 min',10,'misc'],['GMS','Game misconduct — 10 min',10,'misc']];
 const parseClk=v=>{const m=String(v||'').match(/^(\d+):(\d\d)$/);return m?+m[1]*60+ +m[2]:null};
@@ -216,7 +216,7 @@ function penRows(g,t,sd){const PS=plab(g);return g.ev.filter(e=>e.t=='pen'&&(e.s
  return`<tr><td>${e.pd!=null?PS[e.pd]||'':'—'}</td><td>${esc(num)}</td><td>${e.m}</td><td>${esc(code)}</td><td>${esc(e.off||e.clk||'')}</td><td>${esc(e.start||e.clk||'')}</td><td>${esc(e.on||'')}</td><td>${esc(e.sb||'')}</td><td><button data-a="del" data-id="${e.id}">✕</button></td></tr>`}).join('')}
 function goalModal(g,side,pre={}){const t=T(g.teamId),us=side=='us',k=kid(t,g.fid),gk=g.sport=='hockey'&&g.pos?.r=='G',other=us?'them':'us',sc=pre.scorer!==undefined?pre.scorer:(gk?'':k);
  return`<h3>Add goal — ${esc(us?t.name:g.opp)}</h3><form data-f="goalf" data-side="${side}">${perTime(g,clkAuto(g))}
- <label>Goal type</label><select name="str">${GT.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+ <label>Goal type</label><select name="str">${GT.map(([v,l,f])=>`<option value="${v}">${f}</option>`).join('')}</select>
  ${us?`<label>Scorer</label><select name="p">${rosOpts(t,sc,'Teammate (not tracked)')}</select><label>Assist 1</label><select name="a1">${rosOpts(t,pre.a1,'None')}</select><label>Assist 2</label><select name="a2">${rosOpts(t,pre.a2,'None')}</select>`
  :`<label>Scorer #</label><input name="sn" inputmode="numeric"><div class="g2"><div><label>Assist 1 #</label><input name="a1n" inputmode="numeric"></div><div><label>Assist 2 #</label><input name="a2n" inputmode="numeric"></div></div>`}
  <label>${us?'Opponent':'Our'} goalie #</label><input name="gl" inputmode="numeric" value="${esc(g.gl?.[other]||'')}">${btns('Save goal')}</form>`}
@@ -254,6 +254,8 @@ function myPanel(g,t){const k=kid(t,g.fid),m=fmem(t,g.fid),hk=g.sport=='hockey',
  ${gk?`<div class="cr"><span>Saves</span><button class="ob" data-a="unsv">−</button><b>${svn}</b><button class="yb" data-a="sv">＋</button></div><div class="cr"><span>Goals against (opponent goals)</span><b style="grid-column:span 3;text-align:right">${gan}</b></div>`
  :`${cr('sa','Shot attempts')}${cr('sog','Shots on goal')}${Object.entries(defs(g.sport)).map(([a,b])=>cr(a,b)).join('')}`}
  </div>`}
+function shotAdj(g,e,d){if(!g.ts)return;const sd=e.t=='goal'?'us':'them',pd=e.pd||0;g.ts[sd][pd]=Math.max(0,(g.ts[sd][pd]||0)+d);
+ if(e.t=='goal'&&e.p&&e.p==kid(T(g.teamId),g.fid)){g.c.sog=Math.max(0,(g.c.sog||0)+d);g.c.sa=Math.max(0,(g.c.sa||0)+d)}}
 function goalOrder(g){const c=g.cl||clInit(g),use=!!(c.on||c.run||c.acc>0),el=e=>{const x=parseClk(e.clk);return x==null?1e9:(c.down?c.len/1000-x:x)};
  return g.ev.map((e,i)=>({e,i})).filter(x=>x.e.t=='goal'||x.e.t=='og').sort((a,b)=>((a.e.pd||0)-(b.e.pd||0))||(use?(el(a.e)-el(b.e)):0)||(a.i-b.i))}
 function scoreSummary(g,t){const PS=plab(g),L=goalOrder(g);let u=0,o=0;
@@ -266,7 +268,7 @@ function scoreSummary(g,t){const PS=plab(g),L=goalOrder(g);let u=0,o=0;
 function editGoalModal(g,e){const t=T(g.teamId),us=e.t=='goal',kd=kindOf(g.sport),hk=g.sport=='hockey',PS=plab(g);
  if(us)dr={gid:g.id,str:'FS',shot:e.shot||'',lx:e.lx??null,ly:e.ly??null,nx:e.nx??null,ny:e.ny??null};
  return`<h3>Edit goal — ${esc(us?t.name:g.opp)}</h3><form data-f="goaledit" data-id="${e.id}"><div class="g2"><div><label>Period</label><select name="pd">${PS.map((l,i)=>`<option value="${i}"${i==(e.pd??0)?' selected':''}>${l}</option>`).join('')}</select></div><div><label>Time (mm:ss)</label><input name="clk" data-clk inputmode="numeric" maxlength="5" value="${esc(e.clk||'')}"></div></div>
- <label>Goal type</label><select name="str">${GT.map(([v,l])=>`<option value="${v}"${v==(e.str||'FS')?' selected':''}>${l}</option>`).join('')}</select>
+ <label>Goal type</label><select name="str">${GT.map(([v,l,f])=>`<option value="${v}"${v==(e.str||'FS')?' selected':''}>${f}</option>`).join('')}</select>
  ${us?`<label>Scorer</label><select name="p">${rosOpts(t,e.p,'Teammate (not tracked)')}</select><label>Assist 1</label><select name="a1">${rosOpts(t,e.a,'None')}</select><label>Assist 2</label><select name="a2">${rosOpts(t,e.a2,'None')}</select>`
  :`<label>Scorer #</label><input name="sn" inputmode="numeric" value="${esc(e.sn||'')}"><div class="g2"><div><label>Assist 1 #</label><input name="a1n" inputmode="numeric" value="${esc(e.a1n||'')}"></div><div><label>Assist 2 #</label><input name="a2n" inputmode="numeric" value="${esc(e.a2n||'')}"></div></div>`}
  <label>${us?'Opponent':'Our'} goalie #</label><input name="gl" inputmode="numeric" value="${esc(e.gl||'')}">
@@ -285,6 +287,7 @@ function recapText(g){const t=T(g.teamId),m=fmem(t,g.fid),k=kidM(t,m),PS=plab(g)
   for(const[key,l]of Object.entries(defs(g.sport)))if(g.c[key])bits.push(`${g.c[key]} ${l.toLowerCase()}`)}
  if(pim)bits.push(`${pim} PIM`);if(g.sh&&g.sh.length)bits.push(`${g.sh.length} shift${g.sh.length>1?'s':''} (${fmt(g.sh.reduce((a,b)=>a+b,0))})`);
  out.push('',`${m?.name||'Player'}${p?' #'+p.num:''}${pos?' ('+pos+')':''}`,bits.join(' · '));
+ for(const[ic,tt,dt]of achievements(g,k))out.push(`${ic} ${tt} — ${dt}`);
  const L=goalOrder(g);
  if(L.length){let u=0,o=0;out.push('','Scoring:',...L.map(({e})=>{const us=e.t=='goal';us?u++:o++;
   const sc=us?(e.p?'#'+numOf(t,e.p):'unassisted-tracked'):('#'+(e.sn||'?')),as=[us?(e.a?numOf(t,e.a):''):(e.a1n||''),us?(e.a2?numOf(t,e.a2):''):(e.a2n||'')].filter(Boolean);
@@ -292,6 +295,55 @@ function recapText(g){const t=T(g.teamId),m=fmem(t,g.fid),k=kidM(t,m),PS=plab(g)
  return out.join('\n')}
 function netPop(g,title,act,id){return`<h3>${title}</h3><div class="mu">Tap where in the net it ${act=='svsave'?'was saved':'went in'}.</div><label>Shot type</label><div class="chips" style="flex-wrap:wrap">${SHOTS.map(x=>`<button data-a="shot" data-v="${x}" class="${dr.shot==x?'on':''}">${x}</button>`).join('')}</div>${netSVG('h',null,true)}<div class="mu" id="netl">Tap the net</div><div class="g2" style="margin-top:10px"><button data-a="${act=='svsave'?'svskip':'locskip'}">Skip</button><button class="b" data-a="${act}" data-id="${id}">Save placement</button></div>`}
 const shiftUI=g=>`<div class="mp2" style="margin-top:0"><div class="cr" style="grid-template-columns:1fr"><b style="text-align:left;font-size:14px">SHIFT TRACKER</b><div class="clk" id="clk">${g.ss?fmt(Date.now()-g.ss):'0:00'}</div><button class="yb" data-a="shift">${g.ss?'Stop & save shift':'Start shift'}</button><div class="mu">Shifts saved: <b>${g.sh.length}</b> · ${fmt(g.sh.reduce((a,b)=>a+b,0))} total</div><div class="g2"><button class="ob" data-a="unshift">− Last shift</button><button class="yb" data-a="addshift">＋ 2:00 shift</button></div><button class="ob" data-a="custshift">Custom length…</button></div></div>`;
+function achievements(g,k){const ge=g.ev.filter(e=>e.t=='goal'),kg=ge.filter(e=>e.p==k).length,ka=ge.filter(e=>e.a==k||e.a2==k).length,out=[];
+ if(k&&kg>=3)out.push(['🎩','HAT TRICK',kg+' goals']);else if(k&&kg>=2)out.push(['🔥','MULTI-GOAL GAME',kg+' goals']);
+ if(k&&kg+ka>=2)out.push(['⭐','MULTI-POINT GAME',(kg+ka)+' points ('+kg+'G, '+ka+'A)']);return out}
+const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+const FNT='Arial,Helvetica,sans-serif';
+const fitText=(x,txt,maxW,size,wt)=>{let z=size;do{x.font=`bold ${z}px ${FNT}`;z-=2}while(x.measureText(txt).width>maxW&&z>14)};
+const loadImg=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const loadHeic=()=>window.heic2any?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js';e.onload=ok;e.onerror=()=>no(new Error('x'));document.head.appendChild(e)});
+const imgFrom=b=>new Promise((res,rej)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('decode'));im.src=u});
+async function shrinkPhoto(f){
+ const draw=im=>{const r=Math.min(1,720/Math.max(im.width,im.height)||1),c=document.createElement('canvas');c.width=Math.round(im.width*r)||1;c.height=Math.round(im.height*r)||1;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)};
+ try{return draw(await imgFrom(f))}catch(_){}
+ if(/hei[cf]/i.test((f.type||'')+' '+(f.name||''))){try{await loadHeic();let b=await heic2any({blob:f,toType:'image/jpeg',quality:.85});if(Array.isArray(b))b=b[0];return draw(await imgFrom(b))}catch(_){}}
+ alert('Couldn’t read that photo. HEIC photos need an internet connection to convert. If it still fails, pick a JPEG or PNG, or set the iPhone camera format to “Most Compatible”.');return''}
+async function cardCanvas(g){
+ const t=T(g.teamId),m=fmem(t,g.fid),k=kidM(t,m),p=t.roster.find(r=>r.id==k),hk=g.sport=='hockey',gk=hk&&g.pos?.r=='G';
+ const W=900,H=1320,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),col=t.color||'#2563eb',img=await loadImg(m?.photo);
+ const ge=g.ev.filter(e=>e.t=='goal'),kg=ge.filter(e=>e.p==k).length,ka=ge.filter(e=>e.a==k||e.a2==k).length,svn=g.ev.filter(e=>e.t=='sv').length,gan=g.ev.filter(e=>e.t=='og'||e.t=='ga').length;
+ let gr=x.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.5,'#d9a521');gr.addColorStop(1,'#fff1a8');rr(x,0,0,W,H,48);x.fillStyle=gr;x.fill();
+ gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,col);gr.addColorStop(1,'#0b1220');rr(x,22,22,W-44,H-44,34);x.fillStyle=gr;x.fill();
+ x.textBaseline='alphabetic';x.fillStyle='#fff';x.textAlign='left';const tn=t.name.toUpperCase();fitText(x,tn,470,40,'800');x.fillText(tn,60,88);
+ x.textAlign='right';x.font=`bold 24px ${FNT}`;x.fillStyle='#ffe58a';x.fillText((SN(g.sport)+(t.level?' · '+t.level:'')).toUpperCase(),W-60,88);
+ const px=60,py=112,pw=W-120,ph=580;rr(x,px,py,pw,ph,26);x.save();x.clip();
+ if(img){const sc=Math.max(pw/img.width,ph/img.height),w=img.width*sc,h=img.height*sc;x.drawImage(img,px+(pw-w)/2,py+(ph-h)/2,w,h)}
+ else{gr=x.createLinearGradient(0,py,0,py+ph);gr.addColorStop(0,'#ffffff26');gr.addColorStop(1,'#00000066');x.fillStyle=gr;x.fillRect(px,py,pw,ph);x.fillStyle='#ffffff30';x.beginPath();x.arc(W/2,py+220,110,0,7);x.fill();rr(x,W/2-190,py+350,380,300,120);x.fill()}
+ gr=x.createLinearGradient(0,py+ph-230,0,py+ph);gr.addColorStop(0,'#00000000');gr.addColorStop(1,'#000000e6');x.fillStyle=gr;x.fillRect(px,py+ph-230,pw,230);x.restore();
+ rr(x,px,py,pw,ph,26);x.lineWidth=6;x.strokeStyle='#ffd34d';x.stroke();
+ const pos=hk&&g.pos?(g.pos.r=='G'?'Goalie':({C:'Center',W:'Winger',D:'Defense'}[g.pos.s]||'Skater')):'';
+ x.textAlign='left';x.fillStyle='#fff';const nm=(m?.name||'Player').toUpperCase();fitText(x,nm,pw-60-(p?230:0),72,'800');x.fillText(nm,px+26,py+ph-62);
+ x.font=`bold 28px ${FNT}`;x.fillStyle='#ffe58a';x.fillText([pos,t.name].filter(Boolean).join(' · '),px+26,py+ph-22);
+ if(p){x.textAlign='right';x.font=`bold 96px ${FNT}`;x.fillStyle='#ffc400';x.fillText('#'+p.num,px+pw-26,py+ph-26)}
+ const by=py+ph+24;rr(x,60,by,W-120,96,20);x.fillStyle=g.res=='W'?'#16a34a':g.res=='L'?'#b91c1c':'#475569';x.fill();
+ x.fillStyle='#fff';x.textAlign='left';x.font=`bold 40px ${FNT}`;x.fillText({W:'WIN',L:'LOSS',T:'TIE'}[g.res]||'FINAL',86,by+63);
+ x.textAlign='center';x.font=`bold 50px ${FNT}`;x.fillText(g.us+' – '+g.them,W/2+10,by+66);
+ x.textAlign='right';const op=(g.ha=='Away'?'@ ':'vs ')+g.opp;fitText(x,op,260,26,'700');x.fillText(op,W-86,by+40);x.font=`normal 22px ${FNT}`;x.fillText(g.date||'',W-86,by+74);
+ const sy=by+120,bw=(W-120-48)/4,st=gk?[[svn,'SAVES'],[gan,'GOALS AGAINST'],[pct(svn,svn+gan),'SAVE %'],[svn+gan,'SHOTS']]:[[kg,'GOALS'],[ka,'ASSISTS'],[kg+ka,'POINTS'],[g.c.sog||0,'SHOTS ON GOAL']];
+ st.forEach(([v,l],i)=>{const bx=60+i*(bw+16);rr(x,bx,sy,bw,140,18);x.fillStyle='#00000066';x.fill();x.textAlign='center';x.fillStyle='#fff';fitText(x,String(v),bw-26,64);x.fillText(String(v),bx+bw/2,sy+78);x.fillStyle='#ffe58a';fitText(x,l,bw-14,20,'700');x.fillText(l,bx+bw/2,sy+118)});
+ const ach=achievements(g,k);let ay=sy+168;
+ ach.slice(0,3).forEach(([ic,tt,dt])=>{gr=x.createLinearGradient(60,ay,W-60,ay);gr.addColorStop(0,'#ffe27a');gr.addColorStop(1,'#e0a100');rr(x,60,ay,W-120,72,36);x.fillStyle=gr;x.fill();
+  x.textAlign='left';x.fillStyle='#2b1d00';x.font=`bold 38px ${FNT}`;x.fillText(ic,86,ay+50);x.font=`bold 34px ${FNT}`;x.fillText(tt,150,ay+49);x.textAlign='right';x.font=`bold 24px ${FNT}`;x.fillText(dt,W-88,ay+47);ay+=84});
+ x.textAlign='center';x.fillStyle='#ffffffb0';x.font=`normal 22px ${FNT}`;x.fillText([g.loc,g.gn?'Game '+g.gn:'',g.div?'Div '+g.div:''].filter(Boolean).join(' · '),W/2,H-62);x.fillStyle='#ffd34d';x.font=`bold 20px ${FNT}`;x.fillText('SPORTS STATS',W/2,H-34);
+ return cv}
+function cardModal(g){const m=fmem(T(g.teamId),g.fid);
+ return`<h3>Share recap</h3><div style="text-align:center"><img id="cardimg" alt="Recap card" style="width:100%;max-width:340px;border-radius:14px;background:#0003;min-height:200px"></div>
+ <label>Player photo — take one or choose from your gallery</label><input type="file" accept="image/*,.heic,.heif" data-photo data-id="${g.id}">
+ ${m?.photo?`<button class="sm" data-a="photodel" data-id="${g.id}" style="margin-top:6px">Remove photo</button>`:''}
+ <div class="g2" style="margin-top:12px"><button class="b" data-a="cardshare" data-id="${g.id}">Share card</button><button data-a="recaptext" data-id="${g.id}">Share as text</button></div><button class="w" style="margin-top:8px" data-a="close">Close</button>`}
+const buildCard=g=>cardCanvas(g).then(cv=>{const im=$('#cardimg');if(im)im.src=cv.toDataURL('image/png')}).catch(()=>{});
+const dlFile2=f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
 function scoresheet(g,t){
  if(!g.fid)g.fid=fmem(t).id;
  const c=g.cl||(g.cl=clInit(g)),np=g.np||npDef(g.sport),PS=plab(g),hk=g.sport=='hockey',kd=kindOf(g.sport);
@@ -510,7 +562,7 @@ const A={
  discard(){const g=cur();if(!confirm('Discard your changes and restore the saved game?'))return;const o=JSON.parse(g.snap);Object.keys(g).forEach(k=>delete g[k]);Object.assign(g,o);S.gid=null;save(g)},
  delg(e){if(!confirm('Delete this game?'))return;db.transaction('games','readwrite').objectStore('games').delete(e.dataset.id);S.games=S.games.filter(g=>g.id!=e.dataset.id);if(S.gid==e.dataset.id)S.gid=null;modal='';render()},
  c(e){const g=cur(),k=e.dataset.k,d=+e.dataset.d;g.c[k]=(g.c[k]||0)+d;if(k!='pm'&&g.c[k]<0)g.c[k]=0;save(g)},
- sc(e){const g=cur(),sd=e.dataset.s;if(+e.dataset.d>0){modal=goalModal(g,sd);return render()}const ty=sd=='us'?'goal':'og',i=g.ev.map(x=>x.t).lastIndexOf(ty);if(i>=0){const ev=g.ev.splice(i,1)[0];bump(g,sd,-1,ev.pd)}else bump(g,sd,-1);save(g)},
+ sc(e){const g=cur(),sd=e.dataset.s;if(+e.dataset.d>0){modal=goalModal(g,sd);return render()}const ty=sd=='us'?'goal':'og',i=g.ev.map(x=>x.t).lastIndexOf(ty);if(i>=0){const ev=g.ev.splice(i,1)[0];if(ev.auto)shotAdj(g,ev,-1);bump(g,sd,-1,ev.pd)}else bump(g,sd,-1);save(g)},
  cplay(){const g=cur(),c=g.cl;if(c.run){c.acc+=Date.now()-c.t0;c.run=false}else{c.t0=Date.now();c.run=true}save(g)},
  cstop(){const g=cur(),c=g.cl;c.run=false;c.acc=0;c.t0=0;if(g.cp<(g.np||npDef(g.sport)))g.cp++;save(g)},
  cdir(n){const g=cur(),c=g.cl,d=clMs(g);c.down=n.dataset.v=='down';c.acc=Math.max(0,c.down?c.len-d:d);if(c.run)c.t0=Date.now();if(modal.includes('data-gear'))modal=gearModal(g);save(g)},
@@ -519,7 +571,10 @@ const A={
  mode(n){const g=cur();if(n.dataset.v=='period'){if(g.mode=='period')return;initPs(g);g.ps[0].us=g.us;g.ps[0].them=g.them;g.mode='period'}else g.mode='game';if(modal.includes('data-gear'))modal=gearModal(g);save(g)},
  editgoal(n){const g=cur(),e=g.ev.find(x=>x.id==n.dataset.id);if(!e)return;modal=editGoalModal(g,e);render()},
  clrloc(){dr.lx=dr.ly=dr.nx=dr.ny=null;for(const id of['icem','netm']){const m=$('#'+id);if(m){m.setAttribute('cx',-9);m.setAttribute('cy',-9)}}if($('#icel'))$('#icel').textContent='Not set';if($('#netl'))$('#netl').textContent='Not set'},
- async recap(n){const g=G(n.dataset.id);if(!g)return;const t=recapText(g);try{navigator.share?await navigator.share({title:'Game recap',text:t}):(await navigator.clipboard.writeText(t),alert('Recap copied'))}catch(_){}},
+ recap(n){const g=G(n.dataset.id);if(!g)return;modal=cardModal(g);render();buildCard(g)},
+ async recaptext(n){const g=G(n.dataset.id);if(!g)return;const t=recapText(g);try{navigator.share?await navigator.share({title:'Game recap',text:t}):(await navigator.clipboard.writeText(t),alert('Recap copied'))}catch(_){}},
+ async cardshare(n){const g=G(n.dataset.id);if(!g)return;const cv=await cardCanvas(g);cv.toBlob(async b=>{const f=new File([b],'recap-card.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Game recap',text:recapText(g).split('\n')[0]});else dlFile2(f)}catch(_){}},'image/png')},
+ photodel(n){const g=G(n.dataset.id),m=fmem(T(g.teamId),g.fid);if(m)delete m.photo;saveKV();modal=cardModal(g);render();buildCard(g)},
  gback(){modal='';tab='sched';render();scrollTo(0,0)},
  addgoal(n){modal=goalModal(cur(),n.dataset.side);render()},
  mygoal(){const g=cur();modal=goalModal(g,'us',{scorer:kid(T(g.teamId),g.fid)||''});render()},
@@ -547,7 +602,7 @@ const A={
  net(n,e){const r=n.getBoundingClientRect(),W=+n.dataset.w,H=+n.dataset.h,cl=v=>Math.min(1,Math.max(0,v||0));dr.nx=cl((e.clientX-r.left)/(r.width||1));dr.ny=cl((e.clientY-r.top)/(r.height||1));
   $('#netm').setAttribute('cx',dr.nx*W);$('#netm').setAttribute('cy',dr.ny*H);$('#netl').textContent=netLoc(cur().sport,dr.nx,dr.ny)},
  pos(n){const g=cur(),t=T(g.teamId);g.pos.r=n.dataset.v;if(n.dataset.v=='G'){const p=t.roster.find(r=>r.id==kid(t,g.fid));if(p&&!g.gl?.us)g.gl={...(g.gl||{them:''}),us:String(p.num)}}save(g)},spot(n){const g=cur();g.pos.s=g.pos.s==n.dataset.v?'':n.dataset.v;save(g)},
-  del(e){modal='';const g=cur(),i=g.ev.findIndex(x=>x.id==e.dataset.id);if(g.ev[i].t=='goal')bump(g,'us',-1,g.ev[i].pd);if(g.ev[i].t=='ga'||g.ev[i].t=='og')bump(g,'them',-1,g.ev[i].pd);g.ev.splice(i,1);save(g)},
+  del(e){modal='';const g=cur(),i=g.ev.findIndex(x=>x.id==e.dataset.id);if(g.ev[i].t=='goal')bump(g,'us',-1,g.ev[i].pd);if(g.ev[i].t=='ga'||g.ev[i].t=='og')bump(g,'them',-1,g.ev[i].pd);if(g.ev[i].auto)shotAdj(g,g.ev[i],-1);g.ev.splice(i,1);save(g)},
  shift(){const g=cur();if(g.ss){g.sh.push(Date.now()-g.ss);g.ss=null}else g.ss=Date.now();save(g)},addshift(){const g=cur();g.sh.push(120000);save(g)},custshift(){const g=cur(),n=parseFloat(prompt('Shift length in seconds (120 = 2 min)','120'));if(n>0){g.sh.push(n*1000);save(g)}},unshift(){const g=cur();g.sh.pop();save(g)},
  so(e){const g=cur(),p=$('#sp').value;if(p){g.so.push({p,m:e.dataset.m=='1'});save(g)}},delso(e){const g=cur();g.so.splice(+e.dataset.i,1);save(g)},
  end(){const g=cur();if(!confirm('End and save this game?'))return;if(g.ss){g.sh.push(Date.now()-g.ss);g.ss=null}
@@ -587,16 +642,18 @@ async function getICS(u,relay){
  return null}
 const F={
  goaledit(f){const E=f.elements,g=cur(),e=g.ev.find(x=>x.id==f.dataset.id);if(!e)return;const us=e.t=='goal',pd=+E.pd.value;
+  if(e.auto)shotAdj(g,e,-1);
   if(g.mode=='period'&&g.ps&&e.pd!=null&&pd!==e.pd){const sd=us?'us':'them';bump(g,sd,-1,e.pd);bump(g,sd,1,pd)}
   Object.assign(e,{pd,clk:fmtClk(E.clk.value),str:E.str.value,gl:E.gl.value.trim()});
   if(us){Object.assign(e,{p:E.p.value,a:E.a1.value,a2:E.a2.value});if(kindOf(g.sport))Object.assign(e,{lx:dr.lx,ly:dr.ly,nx:dr.nx,ny:dr.ny,shot:dr.shot,pl:dr.lx==null?'':locZone(g.sport,dr.lx,dr.ly),nt:dr.nx==null?'':netLoc(g.sport,dr.nx,dr.ny)})}
   else Object.assign(e,{sn:E.sn.value.trim(),a1n:E.a1n.value.trim(),a2n:E.a2n.value.trim()});
+  if(e.auto)shotAdj(g,e,1);
   dr=newDr(g.id);modal='';save(g)},
  goalf(f){const E=f.elements,g=cur(),side=f.dataset.side,pd=+E.pd.value,clk=fmtClk(E.clk.value),us=side=='us',other=us?'them':'us';
   if(!g.gl)g.gl={us:'',them:''};if(E.gl.value.trim())g.gl[other]=E.gl.value.trim();
   const base={id:uid(),pd,clk,str:E.str.value,gl:E.gl.value.trim()};
-  if(us){const e={...base,t:'goal',p:E.p.value,a:E.a1.value,a2:E.a2.value,lx:null,ly:null,nx:null,ny:null,shot:'',pl:'',nt:''};g.ev.push(e);bump(g,'us',1,pd);dr=newDr(g.id);modal=locModal(g,e.id)}
-  else{const e={...base,t:'og',sn:E.sn.value.trim(),a1n:E.a1n.value.trim(),a2n:E.a2n.value.trim()};g.ev.push(e);bump(g,'them',1,pd);dr=newDr(g.id);modal=(g.sport=='hockey'&&g.pos?.r=='G')?netPop(g,'Goal against placement','ogsave',e.id):''}
+  if(us){const e={...base,t:'goal',p:E.p.value,a:E.a1.value,a2:E.a2.value,lx:null,ly:null,nx:null,ny:null,shot:'',pl:'',nt:''};e.auto=true;g.ev.push(e);shotAdj(g,e,1);bump(g,'us',1,pd);dr=newDr(g.id);modal=locModal(g,e.id)}
+  else{const e={...base,t:'og',sn:E.sn.value.trim(),a1n:E.a1n.value.trim(),a2n:E.a2n.value.trim(),auto:true};g.ev.push(e);shotAdj(g,e,1);bump(g,'them',1,pd);dr=newDr(g.id);modal=(g.sport=='hockey'&&g.pos?.r=='G')?netPop(g,'Goal against placement','ogsave',e.id):''}
   save(g)},
  penf(f){const E=f.elements,g=cur(),side=f.dataset.side,pd=+E.pd.value,t0=fmtClk(E.clk.value),cls=PCLS.find(x=>x[0]==E.cls.value),m=cls[2],down=(g.cl||clInit(g)).down;
   let on=fmtClk(E.on.value);if(!on&&t0!==''){const x=parseClk(t0);on=secClk(down?Math.max(0,x-m*60):x+m*60)}
@@ -647,6 +704,7 @@ document.addEventListener('change',async e=>{const n=e.target,d=n.dataset;
  else if(d.s){sf[d.s]=n.value;render()}
  else if(d.pf){T(d.pt).roster.find(x=>x.id==d.pf).fid=n.value;save()}
  else if(d.fm){S.family.find(f=>f.id==d.fm)[d.fk]=n.value;saveKV();setTimeout(()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render()},50)}
+ else if('photo' in d&&n.files&&n.files[0]){const g=G(d.id),m=fmem(T(g.teamId),g.fid),ph=await shrinkPhoto(n.files[0]);if(m&&ph){m.photo=ph;saveKV()}modal=cardModal(g);render();buildCard(g)}
  else if(d.glk){const g=cur();if(!g.gl)g.gl={us:'',them:''};g.gl[d.glk]=n.value.trim();saveG(g)}
  else if('cllen' in d){const g=cur(),c=g.cl,d0=clMs(g);c.len=Math.max(1,parseInt(n.value)||15)*60000;if(c.down){c.acc=Math.max(0,c.len-d0);if(c.run)c.t0=Date.now()}if(modal.includes('data-gear'))modal=gearModal(g);save(g)}
  else if('gf' in d){const g=cur();g.fid=n.value;save(g)}
