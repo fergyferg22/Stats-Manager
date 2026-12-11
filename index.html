@@ -108,6 +108,7 @@ async function init(){
  S.games=await P(db.transaction('games').objectStore('games').getAll());
  S.games.forEach(g=>{if(g.st=='live'&&g.sport==S.ctx.sport&&g.teamId==S.ctx.team&&g.seasonId==S.ctx.season&&!S.gid)S.gid=g.id});
  S.games.forEach(g=>{if(g.uid&&g.st=='upcoming'&&isPast(g)){g.st='played';saveG(g)}});
+ if(S.family.some(f=>f.photo)){S.family.forEach(f=>delete f.photo);saveKV()}
  if(!S.sports.some(x=>x.id=='indoorsoccer')){S.sports.push({id:'indoorsoccer',name:'Indoor Soccer',shifts:true});saveKV()}
  render();
 }
@@ -311,7 +312,7 @@ async function shrinkPhoto(f){
  alert('Couldn’t read that photo. HEIC photos need an internet connection to convert. If it still fails, pick a JPEG or PNG, or set the iPhone camera format to “Most Compatible”.');return''}
 async function cardCanvas(g){
  const t=T(g.teamId),m=fmem(t,g.fid),k=kidM(t,m),p=t.roster.find(r=>r.id==k),hk=g.sport=='hockey',gk=hk&&g.pos?.r=='G';
- const W=900,H=1320,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),col=t.color||'#2563eb',img=await loadImg(m?.photo);
+ const W=900,H=1320,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),col=t.color||'#2563eb',img=await loadImg(g.photo);
  const ge=g.ev.filter(e=>e.t=='goal'),kg=ge.filter(e=>e.p==k).length,ka=ge.filter(e=>e.a==k||e.a2==k).length,svn=g.ev.filter(e=>e.t=='sv').length,gan=g.ev.filter(e=>e.t=='og'||e.t=='ga').length;
  let gr=x.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.5,'#d9a521');gr.addColorStop(1,'#fff1a8');rr(x,0,0,W,H,48);x.fillStyle=gr;x.fill();
  gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,col);gr.addColorStop(1,'#0b1220');rr(x,22,22,W-44,H-44,34);x.fillStyle=gr;x.fill();
@@ -340,7 +341,7 @@ async function cardCanvas(g){
 function cardModal(g){const m=fmem(T(g.teamId),g.fid);
  return`<h3>Share recap</h3><div style="text-align:center"><img id="cardimg" alt="Recap card" style="width:100%;max-width:340px;border-radius:14px;background:#0003;min-height:200px"></div>
  <label>Player photo — take one or choose from your gallery</label><input type="file" accept="image/*,.heic,.heif" data-photo data-id="${g.id}">
- ${m?.photo?`<button class="sm" data-a="photodel" data-id="${g.id}" style="margin-top:6px">Remove photo</button>`:''}
+ ${g.photo?`<button class="sm" data-a="photodel" data-id="${g.id}" style="margin-top:6px">Remove photo</button>`:''}
  <div class="g2" style="margin-top:12px"><button class="b" data-a="cardshare" data-id="${g.id}">Share card</button><button data-a="recaptext" data-id="${g.id}">Share as text</button></div><button class="w" style="margin-top:8px" data-a="close">Close</button>`}
 const buildCard=g=>cardCanvas(g).then(cv=>{const im=$('#cardimg');if(im)im.src=cv.toDataURL('image/png')}).catch(()=>{});
 const dlFile2=f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
@@ -574,7 +575,7 @@ const A={
  recap(n){const g=G(n.dataset.id);if(!g)return;modal=cardModal(g);render();buildCard(g)},
  async recaptext(n){const g=G(n.dataset.id);if(!g)return;const t=recapText(g);try{navigator.share?await navigator.share({title:'Game recap',text:t}):(await navigator.clipboard.writeText(t),alert('Recap copied'))}catch(_){}},
  async cardshare(n){const g=G(n.dataset.id);if(!g)return;const cv=await cardCanvas(g);cv.toBlob(async b=>{const f=new File([b],'recap-card.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Game recap',text:recapText(g).split('\n')[0]});else dlFile2(f)}catch(_){}},'image/png')},
- photodel(n){const g=G(n.dataset.id),m=fmem(T(g.teamId),g.fid);if(m)delete m.photo;saveKV();modal=cardModal(g);render();buildCard(g)},
+ photodel(n){const g=G(n.dataset.id);delete g.photo;saveG(g);modal=cardModal(g);render();buildCard(g)},
  gback(){modal='';tab='sched';render();scrollTo(0,0)},
  addgoal(n){modal=goalModal(cur(),n.dataset.side);render()},
  mygoal(){const g=cur();modal=goalModal(g,'us',{scorer:kid(T(g.teamId),g.fid)||''});render()},
@@ -704,7 +705,7 @@ document.addEventListener('change',async e=>{const n=e.target,d=n.dataset;
  else if(d.s){sf[d.s]=n.value;render()}
  else if(d.pf){T(d.pt).roster.find(x=>x.id==d.pf).fid=n.value;save()}
  else if(d.fm){S.family.find(f=>f.id==d.fm)[d.fk]=n.value;saveKV();setTimeout(()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))render()},50)}
- else if('photo' in d&&n.files&&n.files[0]){const g=G(d.id),m=fmem(T(g.teamId),g.fid),ph=await shrinkPhoto(n.files[0]);if(m&&ph){m.photo=ph;saveKV()}modal=cardModal(g);render();buildCard(g)}
+ else if('photo' in d&&n.files&&n.files[0]){const g=G(d.id),ph=await shrinkPhoto(n.files[0]);if(ph){g.photo=ph;saveG(g)}modal=cardModal(g);render();buildCard(g)}
  else if(d.glk){const g=cur();if(!g.gl)g.gl={us:'',them:''};g.gl[d.glk]=n.value.trim();saveG(g)}
  else if('cllen' in d){const g=cur(),c=g.cl,d0=clMs(g);c.len=Math.max(1,parseInt(n.value)||15)*60000;if(c.down){c.acc=Math.max(0,c.len-d0);if(c.run)c.t0=Date.now()}if(modal.includes('data-gear'))modal=gearModal(g);save(g)}
  else if('gf' in d){const g=cur();g.fid=n.value;save(g)}
